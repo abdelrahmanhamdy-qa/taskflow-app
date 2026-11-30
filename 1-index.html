@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskFlow</title>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--tx:#1d2433;--mu:#6b7385;--pr:#3b6cf6;--bd:#e1e5ee;--hi:#e5484d;--md:#f5a524;--lo:#30a46c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;margin-inline-end:auto}
+button,select,input,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--bd);background:var(--card);border-radius:8px;padding:6px 10px;cursor:pointer}
+button.pr{background:var(--pr);color:#fff;border-color:var(--pr)}
+button.dg{color:var(--hi)}
+nav{display:flex;gap:6px;padding:10px 14px;overflow-x:auto}
+nav button.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:0 14px 10px}
+.bar input,.bar select{border:1px solid var(--bd);border-radius:8px;padding:6px 8px;background:var(--card)}
+main{padding:0 14px 40px}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.col{background:#e9edf5;border-radius:12px;padding:10px;min-height:160px}
+.col.over{outline:2px dashed var(--pr)}
+.col h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between}
+.card{background:var(--card);border-radius:10px;padding:10px;margin-bottom:8px;border-inline-start:4px solid var(--md);box-shadow:0 1px 2px #0001;cursor:grab}
+.card.p-high{border-color:var(--hi)}.card.p-low{border-color:var(--lo)}
+.card .t{font-weight:600;word-break:break-word}
+.card .m{font-size:12px;color:var(--mu);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.card .m .od{color:var(--hi);font-weight:600}
+.prog{height:6px;background:var(--bd);border-radius:4px;margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--pr)}
+.acts{display:flex;gap:4px;margin-top:8px;flex-wrap:wrap}.acts button{padding:2px 8px;font-size:12px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden}
+th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:start;font-size:14px}
+.tw{overflow-x:auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{text-align:center;font-size:12px;color:var(--mu)}
+.day{background:var(--card);border-radius:8px;min-height:84px;padding:4px;font-size:12px;cursor:pointer;overflow:hidden}
+.day.today{outline:2px solid var(--pr)}.day.out{opacity:.45}
+.day .n{font-weight:600}
+.chip{display:block;border-radius:4px;padding:1px 4px;margin-top:2px;color:#fff;background:var(--md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip.high{background:var(--hi)}.chip.low{background:var(--lo)}.chip.done{background:#9aa3b5;text-decoration:line-through}
+.calh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.calh b{flex:1;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border-radius:10px;padding:12px}.kpi b{font-size:24px;display:block}.kpi span{color:var(--mu);font-size:12px}
+.rep{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.box{background:var(--card);border-radius:10px;padding:12px}.box h4{margin:0 0 8px}
+.row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.row .l{width:90px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .b{flex:1;height:14px;background:var(--bd);border-radius:7px;overflow:hidden}.row .b i{display:block;height:100%;background:var(--pr)}
+.row .v{width:44px;text-align:end;flex:none}
+dialog{border:none;border-radius:14px;padding:16px;width:min(440px,94vw);box-shadow:0 10px 40px #0004}
+dialog label{display:block;margin:8px 0 2px;font-size:13px;color:var(--mu)}
+dialog input,dialog select,dialog textarea{width:100%;border:1px solid var(--bd);border-radius:8px;padding:7px;background:#fff}
+.dlgb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.empty{color:var(--mu);font-size:13px;text-align:center;padding:10px}
+@media(max-width:720px){.board{grid-template-columns:1fr}.day{min-height:56px}.chip{font-size:10px}}
+</style>
+</head>
+<body>
+<header>
+ <h1>📋 TaskFlow</h1>
+ <select id="projSel" aria-label="project"></select>
+ <button id="newProj" data-i="newProject"></button>
+ <button id="delProj" class="dg" data-i="delProject"></button>
+ <button id="newTask" class="pr" data-i="newTask"></button>
+ <button id="lang">EN</button>
+</header>
+<nav id="tabs"></nav>
+<div class="bar" id="filters">
+ <input id="q" type="search">
+ <select id="fPri"></select>
+ <select id="fSort"></select>
+</div>
+<main id="view"></main>
+
+<dialog id="dlg"><form method="dialog" id="form">
+ <h3 id="dtitle"></h3>
+ <label data-i="title"></label><input name="title" required maxlength="120">
+ <label data-i="desc"></label><textarea name="desc" rows="2"></textarea>
+ <label data-i="project"></label><select name="project"></select>
+ <label data-i="status"></label><select name="status"></select>
+ <label data-i="priority"></label><select name="priority"></select>
+ <label data-i="due"></label><input name="due" type="date">
+ <label><span data-i="progress"></span>: <b id="pv">0</b>%</label><input name="progress" type="range" min="0" max="100" step="5" value="0">
+ <div class="dlgb"><button type="button" id="dDel" class="dg" data-i="del"></button><button type="button" id="dCancel" data-i="cancel"></button><button class="pr" id="dSave" data-i="save"></button></div>
+</form></dialog>
+<dialog id="pdlg"><form method="dialog"><h3 data-i="newProject"></h3><input id="pname" maxlength="60" required>
+ <div class="dlgb"><button type="button" id="pCancel" data-i="cancel"></button><button class="pr" id="pSave" data-i="save"></button></div></form></dialog>
+<input type="file" id="impFile" accept=".json" hidden>
+
+<script>
+const I18N={ar:{newProject:"+ مشروع",delProject:"حذف المشروع",newTask:"+ مهمة",allProjects:"كل المشاريع",board:"لوحة كانبان",list:"قائمة",calendar:"التقويم",reports:"التقارير",data:"البيانات",
+search:"بحث...",allPri:"كل الأولويات",sortDue:"ترتيب: الموعد",sortPri:"ترتيب: الأولوية",sortNew:"ترتيب: الأحدث",
+todo:"للتنفيذ",doing:"قيد العمل",done:"منجزة",high:"عالية",medium:"متوسطة",low:"منخفضة",
+title:"العنوان",desc:"الوصف",project:"المشروع",status:"الحالة",priority:"الأولوية",due:"الموعد",progress:"نسبة الإنجاز",save:"حفظ",cancel:"إلغاء",del:"حذف",edit:"تعديل",
+editTask:"تعديل المهمة",addTask:"مهمة جديدة",overdue:"متأخرة",noTasks:"لا توجد مهام",total:"إجمالي المهام",completion:"نسبة الإنجاز",overdueN:"متأخرة",dueWeek:"تستحق خلال 7 أيام",
+byStatus:"حسب الحالة",byPri:"حسب الأولوية",byProj:"تقدم المشاريع",last7:"المنجز آخر 7 أيام",
+exportCsv:"تصدير CSV",exportJson:"تصدير JSON (نسخة احتياطية)",importJson:"استيراد JSON",today:"اليوم",
+confirmDel:"متأكد من الحذف؟",confirmProj:"سيتم حذف المشروع وكل مهامه. متأكد؟",pname:"اسم المشروع",imported:"تم الاستيراد",badFile:"ملف غير صالح",
+dataInfo:"بياناتك محفوظة في متصفحك فقط (localStorage) ولا تُرسل لأي خادم.",none:"بدون",defProj:"مشروعي الأول",
+days:["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"],locale:"ar-EG"},
+en:{newProject:"+ Project",delProject:"Delete project",newTask:"+ Task",allProjects:"All projects",board:"Kanban",list:"List",calendar:"Calendar",reports:"Reports",data:"Data",
+search:"Search...",allPri:"All priorities",sortDue:"Sort: due date",sortPri:"Sort: priority",sortNew:"Sort: newest",
+todo:"To do",doing:"In progress",done:"Done",high:"High",medium:"Medium",low:"Low",
+title:"Title",desc:"Description",project:"Project",status:"Status",priority:"Priority",due:"Due date",progress:"Progress",save:"Save",cancel:"Cancel",del:"Delete",edit:"Edit",
+editTask:"Edit task",addTask:"New task",overdue:"Overdue",noTasks:"No tasks",total:"Total tasks",completion:"Completion",overdueN:"Overdue",dueWeek:"Due in 7 days",
+byStatus:"By status",byPri:"By priority",byProj:"Project progress",last7:"Completed last 7 days",
+exportCsv:"Export CSV",exportJson:"Export JSON (backup)",importJson:"Import JSON",today:"Today",
+confirmDel:"Delete this?",confirmProj:"This deletes the project and all its tasks. Sure?",pname:"Project name",imported:"Imported",badFile:"Invalid file",
+dataInfo:"Your data stays in this browser (localStorage). Nothing is sent to a server.",none:"None",defProj:"My first project",
+days:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],locale:"en-US"}};
+const KEY="taskflow.v1";
+let S=load();let ui={tab:"board",proj:"all",q:"",pri:"all",sort:"due",month:new Date()};
+function uid(){return Math.random().toString(36).slice(2,10)}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.projects&&d.tasks)return d}catch(e){}
+ const p={id:uid(),name:null};return{lang:"ar",projects:[p],tasks:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const t=k=>(I18N[S.lang]||I18N.ar)[k]??k;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pname=p=>p.name??t("defProj");
+const STAT=["todo","doing","done"],PRI=["high","medium","low"],PW={high:0,medium:1,low:2};
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const todayS=()=>iso(new Date());
+const isOver=x=>x.due&&x.status!=="done"&&x.due<todayS();
+function visible(){let a=S.tasks.filter(x=>ui.proj==="all"||x.project===ui.proj);
+ if(ui.pri!=="all")a=a.filter(x=>x.priority===ui.pri);
+ if(ui.q){const q=ui.q.toLowerCase();a=a.filter(x=>(x.title+" "+x.desc).toLowerCase().includes(q))}
+ const by={due:(a,b)=>(a.due||"9999").localeCompare(b.due||"9999"),pri:(a,b)=>PW[a.priority]-PW[b.priority]||(a.due||"9999").localeCompare(b.due||"9999"),new:(a,b)=>b.created-a.created};
+ return a.sort(by[ui.sort])}
+function setStatus(id,st){const x=S.tasks.find(y=>y.id===id);if(!x||x.status===st)return;x.status=st;
+ if(st==="done"){x.progress=100;x.doneAt=Date.now()}else{x.doneAt=null;if(st==="todo"&&x.progress===100)x.progress=0;if(st==="doing"&&x.progress===100)x.progress=50}
+ save();render()}
+function chrome(){
+ document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==="ar"?"rtl":"ltr";
+ $("#lang").textContent=S.lang==="ar"?"EN":"عربي";
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+ $("#projSel").innerHTML=`<option value="all">${t("allProjects")}</option>`+S.projects.map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
+ $("#projSel").value=ui.proj;$("#delProj").style.display=ui.proj==="all"?"none":"";
+ $("#tabs").innerHTML=["board","list","calendar","reports","data"].map(k=>`<button data-tab="${k}" class="${ui.tab===k?"on":""}">${t(k)}</button>`).join("");
+ $("#q").placeholder=t("search");$("#q").value=ui.q;
+ $("#fPri").innerHTML=`<option value="all">${t("allPri")}</option>`+PRI.map(p=>`<option value="${p}">${t(p)}</option>`).join("");$("#fPri").value=ui.pri;
+ $("#fSort").innerHTML=[["due","sortDue"],["pri","sortPri"],["new","sortNew"]].map(([v,l])=>`<option value="${v}">${t(l)}</option>`).join("");$("#fSort").value=ui.sort;
+ $("#filters").style.display=["board","list"].includes(ui.tab)?"":"none";
+ $("#pname").placeholder=t("pname")}
+function cardH(x){const pr=S.projects.find(p=>p.id===x.project);
+ return `<div class="card p-${x.priority}" draggable="true" data-id="${x.id}">
+ <div class="t">${esc(x.title)}</div>
+ <div class="m"><span>${t(x.priority)}</span>${ui.proj==="all"&&pr?`<span>${esc(pname(pr))}</span>`:""}${x.due?`<span class="${isOver(x)?"od":""}">${isOver(x)?t("overdue")+" ":""}${x.due}</span>`:""}<span>${x.progress}%</span></div>
+ <div class="prog"><i style="width:${x.progress}%"></i></div>
+ <div class="acts">${STAT.filter(s=>s!==x.status).map(s=>`<button data-mv="${s}" data-id="${x.id}">→ ${t(s)}</button>`).join("")}<button data-edit="${x.id}">${t("edit")}</button></div></div>`}
+function vBoard(){const a=visible();return `<div class="board">`+STAT.map(s=>{const c=a.filter(x=>x.status===s);
+ return `<div class="col" data-col="${s}"><h3><span>${t(s)}</span><span>${c.length}</span></h3>${c.map(cardH).join("")||`<div class="empty">${t("noTasks")}</div>`}</div>`}).join("")+`</div>`}
+function vList(){const a=visible();if(!a.length)return `<div class="empty">${t("noTasks")}</div>`;
+ return `<div class="tw"><table><tr><th>${t("title")}</th><th>${t("status")}</th><th>${t("priority")}</th><th>${t("due")}</th><th>%</th><th></th></tr>`+
+ a.map(x=>`<tr><td>${esc(x.title)}</td><td>${t(x.status)}</td><td>${t(x.priority)}</td><td class="${isOver(x)?"od":""}">${x.due||"-"}</td><td>${x.progress}</td><td><button data-edit="${x.id}">${t("edit")}</button></td></tr>`).join("")+`</table></div>`}
+function vCal(){const m=ui.month,y=m.getFullYear(),mo=m.getMonth();const first=new Date(y,mo,1);const start=new Date(y,mo,1-first.getDay());
+ const tasks=S.tasks.filter(x=>x.due&&(ui.proj==="all"||x.project===ui.proj));
+ let h=`<div class="calh"><button id="calPrev">‹</button><b>${m.toLocaleDateString(t("locale"),{month:"long",year:"numeric"})}</b><button id="calToday">${t("today")}</button><button id="calNext">›</button></div><div class="cal">`;
+ h+=t("days").map(d=>`<div class="h">${d}</div>`).join("");
+ for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);const ts=tasks.filter(x=>x.due===k);
+  h+=`<div class="day ${d.getMonth()!==mo?"out":""} ${k===todayS()?"today":""}" data-day="${k}"><div class="n">${d.getDate()}</div>${ts.map(x=>`<span class="chip ${x.status==="done"?"done":x.priority}" data-edit="${x.id}">${esc(x.title)}</span>`).join("")}</div>`}
+ return h+`</div>`}
+function stats(tasks){const n=tasks.length;const done=tasks.filter(x=>x.status==="done").length;
+ const avg=n?Math.round(tasks.reduce((s,x)=>s+x.progress,0)/n):0;const w=new Date();w.setDate(w.getDate()+7);
+ return{n,done,avg,over:tasks.filter(isOver).length,week:tasks.filter(x=>x.due&&x.status!=="done"&&x.due>=todayS()&&x.due<=iso(w)).length}}
+function bars(items,max){return items.map(([l,v,c])=>`<div class="row"><span class="l">${esc(l)}</span><span class="b"><i style="width:${max?Math.round(v/max*100):0}%;${c?"background:"+c:""}"></i></span><span class="v">${v}</span></div>`).join("")}
+function vRep(){const a=S.tasks.filter(x=>ui.proj==="all"||x.project===ui.proj);const s=stats(a);
+ const col={high:"var(--hi)",medium:"var(--md)",low:"var(--lo)"};
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=iso(d);days.push([k.slice(5),a.filter(x=>x.doneAt&&iso(new Date(x.doneAt))===k).length])}
+ const projs=S.projects.map(p=>{const ts=S.tasks.filter(x=>x.project===p.id);return[pname(p),ts.length?Math.round(ts.reduce((q,x)=>q+x.progress,0)/ts.length):0]});
+ return `<div class="kpis"><div class="kpi"><b id="kTotal">${s.n}</b><span>${t("total")}</span></div><div class="kpi"><b id="kComp">${s.avg}%</b><span>${t("completion")}</span></div><div class="kpi"><b id="kOver">${s.over}</b><span>${t("overdueN")}</span></div><div class="kpi"><b id="kWeek">${s.week}</b><span>${t("dueWeek")}</span></div></div>
+ <div class="rep"><div class="box"><h4>${t("byStatus")}</h4>${bars(STAT.map(k=>[t(k),a.filter(x=>x.status===k).length]),s.n)}</div>
+ <div class="box"><h4>${t("byPri")}</h4>${bars(PRI.map(k=>[t(k),a.filter(x=>x.priority===k).length,col[k]]),s.n)}</div>
+ <div class="box"><h4>${t("byProj")}</h4>${bars(projs.map(([l,v])=>[l,v]),100)}</div>
+ <div class="box"><h4>${t("last7")}</h4>${bars(days,Math.max(1,...days.map(d=>d[1])))}</div></div>`}
+function csvOf(tasks){const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const rows=[["id","title","description","project","status","priority","due","progress","created"]];
+ tasks.forEach(x=>{const p=S.projects.find(p=>p.id===x.project);rows.push([x.id,x.title,x.desc,p?pname(p):"",x.status,x.priority,x.due,x.progress,new Date(x.created).toISOString()])});
+ return "\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function vData(){return `<div class="box"><p>${t("dataInfo")}</p><p><button id="exCsv" class="pr">${t("exportCsv")}</button> <button id="exJson">${t("exportJson")}</button> <button id="imJson">${t("importJson")}</button></p><p id="dmsg" class="empty"></p></div>`}
+function render(){chrome();const v={board:vBoard,list:vList,calendar:vCal,reports:vRep,data:vData}[ui.tab]();$("#view").innerHTML=v}
+/* dialogs */
+let editing=null;
+function openTask(id,pre={}){editing=id?S.tasks.find(x=>x.id===id):null;const f=$("#form");const x=editing||{title:"",desc:"",project:ui.proj!=="all"?ui.proj:S.projects[0].id,status:"todo",priority:"medium",due:"",progress:0,...pre};
+ f.project.innerHTML=S.projects.map(p=>`<option value="${p.id}">${esc(pname(p))}</option>`).join("");
+ f.status.innerHTML=STAT.map(s=>`<option value="${s}">${t(s)}</option>`).join("");f.priority.innerHTML=PRI.map(s=>`<option value="${s}">${t(s)}</option>`).join("");
+ ["title","desc","project","status","priority","due","progress"].forEach(k=>f[k].value=x[k]);$("#pv").textContent=x.progress;
+ $("#dtitle").textContent=t(editing?"editTask":"addTask");$("#dDel").style.display=editing?"":"none";$("#dlg").showModal()}
+$("#form").progress.oninput=e=>$("#pv").textContent=e.target.value;
+$("#dCancel").onclick=()=>$("#dlg").close();
+$("#dSave").onclick=e=>{const f=$("#form");if(!f.title.value.trim()){f.reportValidity();return}e.preventDefault();
+ let st=f.status.value,pg=+f.progress.value;
+ const prev=editing?editing.status:null;
+ if(st==="done")pg=100;else if(pg===100&&st!=="done"){st="done"}
+ const o={title:f.title.value.trim(),desc:f.desc.value.trim(),project:f.project.value,status:st,priority:f.priority.value,due:f.due.value,progress:pg};
+ if(editing){Object.assign(editing,o);if(st==="done"&&prev!=="done")editing.doneAt=Date.now();if(st!=="done")editing.doneAt=null}
+ else S.tasks.push({id:uid(),created:Date.now(),doneAt:st==="done"?Date.now():null,...o});
+ save();$("#dlg").close();render()};
+$("#dDel").onclick=()=>{if(confirm(t("confirmDel"))){S.tasks=S.tasks.filter(x=>x!==editing);save();$("#dlg").close();render()}};
+$("#newTask").onclick=()=>openTask();
+$("#newProj").onclick=()=>{$("#pname").value="";$("#pdlg").showModal()};
+$("#pCancel").onclick=()=>$("#pdlg").close();
+$("#pSave").onclick=e=>{const n=$("#pname").value.trim();if(!n)return;e.preventDefault();const p={id:uid(),name:n};S.projects.push(p);ui.proj=p.id;save();$("#pdlg").close();render()};
+$("#delProj").onclick=()=>{if(ui.proj==="all"||!confirm(t("confirmProj")))return;S.tasks=S.tasks.filter(x=>x.project!==ui.proj);S.projects=S.projects.filter(p=>p.id!==ui.proj);
+ if(!S.projects.length)S.projects.push({id:uid(),name:null});ui.proj="all";save();render()};
+$("#projSel").onchange=e=>{ui.proj=e.target.value;render()};
+$("#q").oninput=e=>{ui.q=e.target.value;const p=e.target.selectionStart;render();$("#q").focus();$("#q").setSelectionRange(p,p)};
+$("#fPri").onchange=e=>{ui.pri=e.target.value;render()};$("#fSort").onchange=e=>{ui.sort=e.target.value;render()};
+$("#lang").onclick=()=>{S.lang=S.lang==="ar"?"en":"ar";save();render()};
+document.addEventListener("click",e=>{const g=s=>e.target.closest(s);let el;
+ if(el=g("[data-tab]")){ui.tab=el.dataset.tab;render()}
+ else if(el=g("[data-mv]"))setStatus(el.dataset.id,el.dataset.mv);
+ else if(el=g("[data-edit]")){e.stopPropagation();openTask(el.dataset.edit)}
+ else if(el=g("[data-day]"))openTask(null,{due:el.dataset.day});
+ else if(g("#calPrev")){ui.month=new Date(ui.month.getFullYear(),ui.month.getMonth()-1,1);render()}
+ else if(g("#calNext")){ui.month=new Date(ui.month.getFullYear(),ui.month.getMonth()+1,1);render()}
+ else if(g("#calToday")){ui.month=new Date();render()}
+ else if(g("#exCsv"))download("tasks-"+todayS()+".csv",csvOf(S.tasks),"text/csv;charset=utf-8");
+ else if(g("#exJson"))download("taskflow-backup-"+todayS()+".json",JSON.stringify(S,null,2),"application/json");
+ else if(g("#imJson"))$("#impFile").click()});
+$("#impFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;let ok=false;
+ try{const d=JSON.parse(await f.text());if(Array.isArray(d.projects)&&Array.isArray(d.tasks)&&d.projects.length&&d.tasks.every(x=>x.id&&typeof x.title==="string")){S={lang:d.lang||S.lang,projects:d.projects,tasks:d.tasks};ui.proj="all";save();ok=true}}catch(_){}
+ render();const m=$("#dmsg");if(m)m.textContent=t(ok?"imported":"badFile");e.target.value=""};
+/* drag & drop */
+let dragId=null;
+document.addEventListener("dragstart",e=>{const c=e.target.closest&&e.target.closest(".card");if(c){dragId=c.dataset.id;e.dataTransfer.setData("text/plain",dragId);e.dataTransfer.effectAllowed="move"}});
+document.addEventListener("dragover",e=>{const c=e.target.closest&&e.target.closest(".col");if(c&&dragId){e.preventDefault();document.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over"));c.classList.add("over")}});
+document.addEventListener("dragend",()=>{dragId=null;document.querySelectorAll(".col.over").forEach(x=>x.classList.remove("over"))});
+document.addEventListener("drop",e=>{const c=e.target.closest&&e.target.closest(".col");if(c&&dragId){e.preventDefault();const id=dragId;dragId=null;setStatus(id,c.dataset.col)}});
+render();
+</script>
+</body>
+</html>
